@@ -1,0 +1,44 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: dupdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dupdb}
+      POSTGRES_USER: ${POSTGRES_USER:-dup}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dup}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./datasets:/datasets:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dup} -d ${POSTGRES_DB:-dupdb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot schema migration runner. Flyway owns all table/index/constraint
+  # DDL; database/init.sql only provisions the pgvector extension.
+  flyway:
+    image: flyway/flyway:10-alpine
+    restart: "no"
+    command: ["migrate"]
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-dupdb}
+      FLYWAY_USER: ${POSTGRES_USER:-dup}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:-dup}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      FLYWAY_BASELINE_ON_MIGRATE: "true"
+      FLYWAY_BASELINE_VERSION: ${FLYWAY_BASELINE_VERSION:-0}
+      FLYWAY_BASELINE_DESCRIPTION: "phase 1 baseline"
+      FLYWAY_CONNECT_RETRIES: "60"
+    volumes:
+      - ./database/migrations:/flyway/sql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
