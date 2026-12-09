@@ -1,0 +1,95 @@
+{
+  "status" : "PACKET_BLOCKED",
+  "packetVersion" : "6.4.3-packet-v1",
+  "protocolVersion" : "6.4.3-protocol-v1",
+  "samplingSeed" : 20261117,
+  "sourceSnapshotHash" : "4689988530d4191f9550b898875dddd7970bf71caeec7114790bb0535c178642",
+  "packetHash" : "455ad6965b7a6b858cca55152885862d15ca614e398661a5a46a7d882784e0c9",
+  "totalRows" : 2103,
+  "requiredTotalRows" : 4250,
+  "configurationFingerprint" : "e8a8aa2060217c5b1993b420611aaa3f65c70b1efb19c78a742d99ff3322c97f",
+  "generationTimestamp" : "2026-11-17T23:49:36.932521Z",
+  "softwareRevision" : "3accbe5a4f7e0998615a624267f7c6561de51593",
+  "datasetChecksum" : "01dd27538eac557374e4cc9d591ed700ecd7e4cf61e1363f58f4b77f3097dd52",
+  "blocked" : true,
+  "blockers" : [ "GUARDRAIL_EMAIL: shortage=500 (raw=0, available_after_reservations=0, allocated=0)", "CURRENT_RULE_FP_RISK: shortage=441 (raw=66, available_after_reservations=59, allocated=59)", "NEAR_BOUNDARY_REJECTED: shortage=206 (raw=104, available_after_reservations=94, allocated=94)", "GUARDRAIL_PHONE: shortage=500 (raw=114, available_after_reservations=0, allocated=0)", "GUARDRAIL_ADDRESS: shortage=500 (raw=110, available_after_reservations=0, allocated=0)" ],
+  "candidateUniverse" : {
+    "sourceCustomers" : 950,
+    "activeEmbeddings" : 950,
+    "rawCandidateRows" : 47500,
+    "canonicalPairs" : 32817
+  },
+  "strata" : [ {
+    "stratum" : "KNOWN_POSITIVES",
+    "priority" : 1,
+    "target" : 150,
+    "rawAvailable" : 150,
+    "availableAfterReservations" : 150,
+    "allocated" : 150,
+    "shortage" : 0
+  }, {
+    "stratum" : "GUARDRAIL_EMAIL",
+    "priority" : 2,
+    "target" : 500,
+    "rawAvailable" : 0,
+    "availableAfterReservations" : 0,
+    "allocated" : 0,
+    "shortage" : 500
+  }, {
+    "stratum" : "CURRENT_RULE_FP_RISK",
+    "priority" : 3,
+    "target" : 500,
+    "rawAvailable" : 66,
+    "availableAfterReservations" : 59,
+    "allocated" : 59,
+    "shortage" : 441
+  }, {
+    "stratum" : "NEAR_BOUNDARY_REJECTED",
+    "priority" : 4,
+    "target" : 300,
+    "rawAvailable" : 104,
+    "availableAfterReservations" : 94,
+    "allocated" : 94,
+    "shortage" : 206
+  }, {
+    "stratum" : "GUARDRAIL_PHONE",
+    "priority" : 5,
+    "target" : 500,
+    "rawAvailable" : 114,
+    "availableAfterReservations" : 0,
+    "allocated" : 0,
+    "shortage" : 500
+  }, {
+    "stratum" : "GUARDRAIL_ADDRESS",
+    "priority" : 6,
+    "target" : 500,
+    "rawAvailable" : 110,
+    "availableAfterReservations" : 0,
+    "allocated" : 0,
+    "shortage" : 500
+  }, {
+    "stratum" : "ADDRESS_BAND",
+    "priority" : 7,
+    "target" : 300,
+    "rawAvailable" : 2142,
+    "availableAfterReservations" : 2019,
+    "allocated" : 300,
+    "shortage" : 0
+  }, {
+    "stratum" : "SAME_NAME_HIGH_EMBEDDING_NO_EVIDENCE",
+    "priority" : 8,
+    "target" : 500,
+    "rawAvailable" : 1077,
+    "availableAfterReservations" : 1018,
+    "allocated" : 500,
+    "shortage" : 0
+  }, {
+    "stratum" : "RANDOM_CANDIDATES",
+    "priority" : 9,
+    "target" : 1000,
+    "rawAvailable" : 32817,
+    "availableAfterReservations" : 31714,
+    "allocated" : 1000,
+    "shortage" : 0
+  } ]
+}

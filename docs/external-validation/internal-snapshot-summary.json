@@ -1,0 +1,9 @@
+{
+  "snapshotHash" : "4689988530d4191f9550b898875dddd7970bf71caeec7114790bb0535c178642",
+  "snapshotTimestamp" : "2026-11-17T23:48:54.712373Z",
+  "datasetChecksum" : "01dd27538eac557374e4cc9d591ed700ecd7e4cf61e1363f58f4b77f3097dd52",
+  "configurationFingerprint" : "e8a8aa2060217c5b1993b420611aaa3f65c70b1efb19c78a742d99ff3322c97f",
+  "canonicalPairs" : 32817,
+  "hiddenMetadataExported" : false,
+  "hiddenFields" : [ "original_id", "is_seed_duplicate", "identity_group_id" ]
+}
