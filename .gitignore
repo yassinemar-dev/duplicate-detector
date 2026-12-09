@@ -12,6 +12,7 @@ __pycache__/
 .ruff_cache/
 
 # --- Java / Spring Boot ----------------------------------------------------
+target/
 backend/target/
 backend/build/
 backend/.gradle/
@@ -23,6 +24,7 @@ hs_err_pid*
 replay_pid*
 
 # --- Node / React / Vite ---------------------------------------------------
+node_modules/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
@@ -52,3 +54,6 @@ Thumbs.db
 *.log
 logs/
 tmp/
+
+# --- Generated analysis evidence (large) -----------------------------------
+docs/duplicate-decision-analysis-evidence/duplicate-decision-candidates.json
