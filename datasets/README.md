@@ -25,7 +25,9 @@ Moroccan name pool, and all contact details are fictional.
 | `original_id` | integer / empty | Source customer id for duplicates; empty for originals |
 
 `embedding` is intentionally absent: embeddings are generated later by
-Ollama `bge-m3` and stored in the `record_embeddings` table (not in the CSV).
+Ollama and stored in the `record_embeddings` table (not in the CSV). The
+current local model is `nomic-embed-text` (768 dimensions); `bge-m3`
+(1024 dimensions) is the long-term target.
 
 ### Duplicate noise
 

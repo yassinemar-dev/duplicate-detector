@@ -4,11 +4,25 @@ Academic project for detecting duplicate or highly similar customer, product
 and business records using multilingual embeddings and hybrid similarity
 algorithms.
 
-> **Current status: database audit and preparation complete.**
+> **Current status: database, backend foundation, customer embedding
+> generation, pgvector candidate retrieval, read-only hybrid duplicate
+> scoring and read-only Phase 5.3 calibration complete.**
 > The PostgreSQL/pgvector schema is managed by versioned Flyway migrations and
 > the 950-row synthetic customer dataset is loaded and verified. The Spring
-> Boot backend, React frontend, Ollama embedding pipeline, matching logic and
-> review workflow are **not implemented yet**.
+> Boot REST API serves the read endpoints, generates customer embeddings with
+> Ollama `nomic-embed-text` (768 dimensions), including batch runs,
+> content-hash skipping and versioned persistence, retrieves similar
+> customers from stored vectors with `pgvector` cosine distance, and combines
+> that semantic signal with deterministic name, email, phone and address
+> similarity into a hybrid duplicate score and confidence band. Phase 5.3
+> evaluates that scoring pipeline against the 150 labelled `original_id`
+> relationships, but because only **one real embedding** (customer 1) exists
+> today it uses clearly labelled deterministic **proxy embeddings**, not
+> `nomic-embed-text`. Production-model calibration therefore remains blocked
+> until the remaining embeddings are generated in a later, controlled phase.
+> Candidate retrieval still returns an empty list until more customers are
+> embedded. Duplicate-pair persistence, review actions and the React frontend
+> are **not implemented yet**.
 
 ## What exists today
 
@@ -16,29 +30,37 @@ algorithms.
 | --- | --- |
 | Monorepo structure | Initialised |
 | PostgreSQL 16 + pgvector | Running via Docker Compose |
-| Flyway migrations V1–V5 | Implemented and applied |
+| Flyway migrations V1–V6 | Implemented and applied |
 | `customers` | Implemented, 950 seed rows |
 | `products` | Schema ready, empty (future extension) |
-| `record_embeddings` | Implemented with `vector(1024)` + content hashes |
+| `record_embeddings` | Implemented with `vector(768)` + content hashes; populated by the embedding pipeline |
 | `duplicate_pairs` | Implemented with A-B/B-A uniqueness |
 | `duplicate_reviews` | Implemented (append-only history) |
 | `duplicate_groups` | Deliberately deferred — see `database/README.md` |
 | HNSW cosine index | Implemented on `record_embeddings.embedding` |
 | Synthetic dataset | 800 originals + 150 noisy duplicates |
 | Non-destructive loader | Implemented |
-| Spring Boot backend | Empty placeholder (`backend/README.md`) |
+| Spring Boot backend | Implemented (`backend/`) |
+| Layered architecture + DTOs | Implemented |
+| REST read API | Implemented (`/api/*`) |
+| Customer embedding generation | Implemented (single + batch, Ollama `nomic-embed-text`) |
+| Candidate retrieval (pgvector cosine) | Implemented (`GET /api/duplicates/candidates/{customerId}`) |
+| Hybrid duplicate scoring | Implemented (read-only; embedding + name/email/phone/address) |
+| Calibration / evaluation (Phase 5.3) | Implemented read-only; proxy embeddings only, **not** production-model calibration |
+| Swagger / OpenAPI | Implemented |
+| Backend tests | 152 unit/slice/integration tests (1 opt-in live test skipped by default) |
 | React frontend | Empty placeholder (`frontend/README.md`) |
-| Ollama / bge-m3 embeddings | Planned |
-| Matching / hybrid scoring | Planned |
-| REST API / Swagger | Planned |
-| Review UI | Planned |
+| Ollama / nomic-embed-text | Implemented for customer embeddings (temporary 768-dim model) |
+| Duplicate-pair persistence / matching | Planned |
+| Review actions | Planned |
 
 ## Target stack
 
 - **Backend:** Java 21, Spring Boot 3, Spring AI, JUnit 5, Mockito
 - **Frontend:** React + TypeScript + Vite, Tailwind CSS, shadcn/ui
 - **Database:** PostgreSQL + pgvector, Flyway migrations
-- **Embeddings:** Ollama with `bge-m3` (1024 dimensions, multilingual)
+- **Embeddings:** Ollama with `nomic-embed-text` (768 dimensions, temporary);
+  `bge-m3` (1024 dimensions, multilingual) is the long-term target
 - **API docs:** Swagger / OpenAPI
 - **Infrastructure:** Docker Compose
 
@@ -51,39 +73,182 @@ CSV / API import
 record normalisation -> canonical text + SHA-256 content hash
       |
       v
-bge-m3 embedding via Ollama (1024 dims)
+nomic-embed-text embedding via Ollama (768 dims, temporary)
       |
       v
 record_embeddings (PostgreSQL + pgvector, HNSW cosine)
       |
       v
+candidate retrieval (cosine similarity, implemented)
+      |
+      v
 candidate pairs
       |
       v
-hybrid score (semantic + deterministic signals)
+hybrid score (semantic + deterministic signals, implemented)
       |
       v
-duplicate_pairs (PENDING -> review)
+confidence band (HIGH / MEDIUM / LOW)
       |
       v
-duplicate_reviews (append-only history)
+duplicate_pairs (PENDING -> review, planned)
       |
       v
-React review UI
+duplicate_reviews (append-only history, planned)
+      |
+      v
+React review UI (planned)
 ```
 
-More detail, package boundaries and planned API conventions are in
+More detail, package boundaries and API conventions are in
 [`docs/architecture.md`](docs/architecture.md).
+
+Customer embedding generation through `record_embeddings`, read-only
+candidate retrieval with pgvector cosine similarity and read-only hybrid
+duplicate scoring are implemented. Duplicate-pair persistence and the review
+UI are target phases.
+
+### Hybrid duplicate scoring
+
+Retrieved candidates are scored with configurable weights (engineering
+defaults; Phase 5.3 evaluated them with proxy embeddings but did **not**
+validate them against real `nomic-embed-text` vectors):
+
+```text
+hybridScore =
+    0.60 * embeddingSimilarity
+  + 0.15 * nameSimilarity
+  + 0.10 * emailSimilarity
+  + 0.10 * phoneSimilarity
+  + 0.05 * addressSimilarity
+```
+
+Names and addresses use normalized Levenshtein similarity; email and phone
+use exact equality after normalization (phone handles spaces, hyphens,
+parentheses, `+212`, `00212` and Moroccan `0XXXXXXXXX` forms). Missing or blank
+fields contribute `0.0` and their weight is not redistributed. Confidence is
+`HIGH >= 0.85`, `MEDIUM >= 0.70`, otherwise `LOW`. Weights and thresholds are
+configurable under `app.duplicate.scoring`; the backend only reads stored
+embeddings and customer data in this phase.
+
+### Phase 5.3 calibration — proxy embeddings only
+
+Phase 5.3 adds a read-only calibration/evaluation workflow. The full generated
+tables are in [`docs/calibration-report.md`](docs/calibration-report.md).
+
+**Ground truth and negatives**
+
+- The 150 positives are the existing `customers.original_id` links
+  (`duplicate_customer.id -> original_customer.id`). No labels were invented
+  or modified.
+- 300 negatives were sampled uniformly from all 950 customers with seed `42`,
+  rejecting self-pairs, pairs in the same known identity group, all known
+  positive pairs and duplicate sampled pairs. They are **assumed negatives**,
+  not manually adjudicated non-duplicates.
+- Evaluation is pair-level: it assumes the candidate pair has already been
+  retrieved and does not measure all-pairs candidate-generation recall.
+
+**Why proxy embeddings**
+
+Only customer 1 has a real `nomic-embed-text` embedding. Generating the other
+949 would violate the Phase 5.3 stop condition. The calibration therefore uses
+deterministic 768-dimensional hashed lexical vectors derived from the canonical
+customer text. They never read `is_seed_duplicate`, `original_id` or any label.
+They are explicitly labelled `CALIBRATION_PROXY` and are **not**
+`nomic-embed-text`. The run makes no Ollama call, writes no embeddings and
+does not modify customer or duplicate tables.
+
+**Threshold evaluation at current weights (`60/15/10/10/5`)**
+
+| Threshold | Precision | Recall | F1 | TP | FP | TN | FN |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.50 | 1.0000 | 1.0000 | 1.0000 | 150 | 0 | 300 | 0 |
+| 0.55 | 1.0000 | 1.0000 | 1.0000 | 150 | 0 | 300 | 0 |
+| 0.60 | 1.0000 | 0.9200 | 0.9583 | 138 | 0 | 300 | 12 |
+| 0.65 | 1.0000 | 0.8733 | 0.9324 | 131 | 0 | 300 | 19 |
+| 0.70 | 1.0000 | 0.5467 | 0.7069 | 82 | 0 | 300 | 68 |
+| 0.75 | 1.0000 | 0.4600 | 0.6301 | 69 | 0 | 300 | 81 |
+| 0.80 | 1.0000 | 0.0267 | 0.0519 | 4 | 0 | 300 | 146 |
+| 0.85 | 0.0000 | 0.0000 | 0.0000 | 0 | 0 | 300 | 150 |
+| 0.90 | 0.0000 | 0.0000 | 0.0000 | 0 | 0 | 300 | 150 |
+| 0.95 | 0.0000 | 0.0000 | 0.0000 | 0 | 0 | 300 | 150 |
+
+Accuracy, specificity, FPR and FNR are included in the generated report.
+Under proxy scoring the current `0.85` HIGH threshold recovers **none** of the
+150 known duplicates. The highest-F1 point is `0.55`.
+
+**Weight evaluation**
+
+Each configuration is evaluated over the full threshold grid; the table shows
+its best-F1 point.
+
+| Configuration | Weights | Best-F1 threshold | Precision | Recall | F1 | FP | FN |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A — Current | 60/15/10/10/5 | 0.55 | 1.0000 | 1.0000 | 1.0000 | 0 | 0 |
+| B — Embedding-heavy | 70/10/5/10/5 | 0.60 | 1.0000 | 1.0000 | 1.0000 | 0 | 0 |
+| C — Field-balanced | 50/20/10/15/5 | 0.50 | 1.0000 | 0.9600 | 0.9796 | 0 | 6 |
+| D — Identity-heavy | 40/20/15/20/5 | 0.50 | 1.0000 | 0.9000 | 0.9474 | 0 | 15 |
+
+A and B tie on best F1; C and D lose recall. B looks stronger at the reference
+`0.70` threshold only because the proxy embedding signal is strong and receives
+more weight, which shifts scores upward. That is not evidence that B will
+generalise to real `nomic-embed-text` vectors.
+
+**Score distributions (current weights)**
+
+| Group | Count | Min | Max | Mean | Median | P25 | P75 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Known positives | 150 | 0.5548 | 0.8159 | 0.7176 | 0.7146 | 0.6691 | 0.7809 |
+| Sampled negatives | 300 | 0.1853 | 0.4170 | 0.2625 | 0.2609 | 0.2393 | 0.2839 |
+
+The proxy positive/negative overlap region is **none**. That clean separation
+is a property of the lexical proxy and the synthetic dataset, not proof that
+real embeddings will separate as cleanly.
+
+**Field signals**
+
+- Proxy embedding similarity is the strongest separator (positive mean
+  `0.8444`, negative mean `0.3657`), but it is lexical rather than semantic.
+- Phone is a strong exact signal: mean `0.7600`, median `1.0000` for positives
+  and `0.0000` for every sampled negative.
+- Address (positive mean `0.7927`) and name (positive mean `0.6355`, median
+  `0.8708`) are useful but variable.
+- Email similarity is `0.0000` for every positive and negative in this
+  dataset, because the generated duplicates change the email address. The
+  email weight is therefore not exercised by this calibration and must not be
+  removed based on this result alone.
+
+**Provisional recommendation (not applied)**
+
+Production configuration was **not changed**. If the proxy conclusions survive
+real-embedding recalibration, the recommended operating points are:
+
+```text
+HIGH:   >= 0.60
+REVIEW: 0.55 - < 0.60
+LOW:    < 0.55
+```
+
+At `0.60`, precision is `1.0000`, recall `0.9200` and F1 `0.9583`; the 12
+remaining positives fall inside the review band. `0.55` is the highest
+threshold that still recovers all 150 positives. Keep weights
+`60/15/10/10/5`: there is no measured F1 advantage over B, and C/D lose recall.
+Do **not** treat `0.85` or `0.70` as validated by this calibration. The next
+phase should generate the remaining real embeddings and rerun this evaluation
+before any production threshold or weight change.
 
 ## Repository layout
 
 ```text
 .
-├── backend/                 # Spring Boot service (placeholder only)
+├── backend/                 # Spring Boot 3 / Java 21 REST API
+│   ├── pom.xml
+│   ├── mvnw
+│   └── src/
 ├── frontend/                # React + Vite app (placeholder only)
 ├── database/
 │   ├── init.sql             # extension bootstrap only
-│   ├── migrations/          # Flyway V1..V5 + migration README
+│   ├── migrations/          # Flyway V1..V6 + migration README
 │   └── README.md            # schema, constraints, verification
 ├── datasets/
 │   ├── customers.csv        # 950 synthetic customers
@@ -105,7 +270,9 @@ More detail, package boundaries and planned API conventions are in
 
 - Docker with Compose v2 (`docker compose version`)
 - Python 3.9+ and `pip`
-- Java 21 and Node.js are only required in later phases
+- Java 21 and Maven (or the included `./mvnw`) for the backend
+- Ollama with `nomic-embed-text` pulled for the embedding endpoints
+- Node.js is only required in the frontend phase
 
 ## Quick start (database + data)
 
@@ -130,7 +297,19 @@ docker compose up -d db
 
 # 6. Load the CSV without truncating existing customer rows.
 ./scripts/load_data.sh
+
+# 7. For embedding endpoints, ensure Ollama is running and pull the
+#    temporary model. Skip this if you only need the read APIs.
+ollama pull nomic-embed-text
+
+# 8. Start the backend (Java 21 + Maven wrapper).
+cd backend
+./mvnw spring-boot:run
 ```
+
+The API listens on `http://localhost:8080`. Swagger UI is at
+`http://localhost:8080/swagger-ui.html`. Read APIs work without Ollama; the
+embedding endpoints return `503` when it is unreachable.
 
 `scripts/load_data.sh` also applies migrations, loads the CSV into a temporary
 table and inserts only missing ids. It does **not** truncate `customers` or
@@ -138,13 +317,66 @@ table and inserts only missing ids. It does **not** truncate `customers` or
 
 ## Verify
 
+Backend health — expected `status: UP`, `database: UP`, `flywayVersion: 6`:
+
+```bash
+curl -s http://localhost:8080/api/health
+```
+
+Embedding generation — requires Ollama and `nomic-embed-text`:
+
+```bash
+# First call generates; an immediate repeat should return "SKIPPED".
+curl -s -X POST http://localhost:8080/api/embeddings/customers/1
+curl -s http://localhost:8080/api/embeddings/stats
+```
+
+A generated vector is 768-dimensional, stored with its SHA-256 content hash and
+marked active. Re-running generation for unchanged content does not create a
+new row.
+
+Candidate retrieval and hybrid scoring — read-only, requires an existing
+active embedding:
+
+```bash
+curl -s 'http://localhost:8080/api/duplicates/candidates/1?topK=10&minSimilarity=0.50'
+```
+
+Expected today: `{"sourceCustomerId":1,"model":"nomic-embed-text","results":[],"totalCandidates":0}`
+because customer 1 is the only embedded customer. The endpoint compares
+`pgvector` cosine distance (`<=>`) against other active embeddings of the same
+model, keeps `embeddingSimilarity = 1 - cosineDistance` clamped to `[0, 1]`,
+then adds name, email, phone and address similarity. `minSimilarity` filters the
+embedding stage; the surviving candidates are re-ordered by `hybridScore`
+descending. The full formula, normalization rules and response shape are in
+[`backend/README.md`](backend/README.md#candidate-retrieval-and-hybrid-scoring).
+
+Dashboard counters — expected 950 customers, 150 duplicates, 800 originals:
+
+```bash
+curl -s http://localhost:8080/api/dashboard/stats
+```
+
+Customer page:
+
+```bash
+curl -s 'http://localhost:8080/api/customers?page=0&size=2&sort=fullName,asc'
+```
+
+Swagger UI and OpenAPI:
+
+```bash
+curl -I http://localhost:8080/swagger-ui/index.html
+curl -s http://localhost:8080/v3/api-docs
+```
+
 Flyway history:
 
 ```bash
 docker compose run --rm flyway info
 ```
 
-Expected: V1–V5 all `Success`, schema version `5`.
+Expected: V1–V6 all `Success`, schema version `6`.
 
 Row count — expected **950**:
 
@@ -186,7 +418,7 @@ docker compose exec db psql -U dup -d dupdb -c \
 ```
 
 Cosine distance smoke test (3-dimensional vectors; the real column is
-`vector(1024)`):
+`vector(768)`):
 
 ```bash
 docker compose exec db psql -U dup -d dupdb -c \
@@ -224,13 +456,75 @@ Copy `.env.example` to `.env` for local overrides. `.env` is ignored by git.
 | `POSTGRES_PASSWORD` | Database password | `dup` |
 | `POSTGRES_PORT` | Host port for PostgreSQL | `5432` |
 | `FLYWAY_BASELINE_VERSION` | Baseline for pre-Flyway databases | `0` |
-| `DB_URL` | Future backend JDBC URL | `jdbc:postgresql://localhost:5432/dupdb` |
-| `OLLAMA_BASE_URL` | Future Ollama endpoint | `http://localhost:11434` |
-| `OLLAMA_EMBEDDING_MODEL` | Embedding model | `bge-m3` |
-| `EMBEDDING_DIMENSIONS` | Vector size | `1024` |
-| `BACKEND_PORT` | Future API port | `8080` |
-| `CORS_ALLOWED_ORIGINS` | Future UI origin | `http://localhost:5173` |
-| `VITE_API_BASE_URL` | Future frontend API base | `http://localhost:8080/api/v1` |
+| `DB_URL` | Backend JDBC URL | `jdbc:postgresql://localhost:5432/dupdb` |
+| `DB_USERNAME` | Backend database user | `dup` |
+| `DB_PASSWORD` | Backend database password | `dup` |
+| `DB_POOL_MAX_SIZE` | Hikari maximum pool size | `10` |
+| `DB_POOL_MIN_IDLE` | Hikari minimum idle connections | `2` |
+| `OLLAMA_BASE_URL` | Ollama endpoint | `http://localhost:11434` |
+| `OLLAMA_EMBEDDING_MODEL` | Embedding model (temporary) | `nomic-embed-text` |
+| `EMBEDDING_DIMENSIONS` | Expected/validated vector size | `768` |
+| `EMBEDDING_BATCH_SIZE` | Default batch/page size | `25` |
+| `DUPLICATE_EMBEDDING_WEIGHT` | Hybrid score weight for embedding similarity | `0.60` |
+| `DUPLICATE_NAME_WEIGHT` | Hybrid score weight for name similarity | `0.15` |
+| `DUPLICATE_EMAIL_WEIGHT` | Hybrid score weight for email similarity | `0.10` |
+| `DUPLICATE_PHONE_WEIGHT` | Hybrid score weight for phone similarity | `0.10` |
+| `DUPLICATE_ADDRESS_WEIGHT` | Hybrid score weight for address similarity | `0.05` |
+| `DUPLICATE_HIGH_THRESHOLD` | High-confidence hybrid score threshold | `0.85` |
+| `DUPLICATE_MEDIUM_THRESHOLD` | Medium-confidence hybrid score threshold | `0.70` |
+| `CALIBRATION_ENABLED` | Enable the opt-in read-only calibration runner | `false` |
+| `CALIBRATION_NEGATIVE_COUNT` | Deterministic negative-pair sample size | `300` |
+| `CALIBRATION_SEED` | Fixed negative-sampling seed | `42` |
+| `CALIBRATION_OUTPUT` | Calibration report output path | `target/calibration-report.md` |
+| `OLLAMA_CONNECT_TIMEOUT` | Ollama connection timeout | `5s` |
+| `OLLAMA_READ_TIMEOUT` | One embedding request timeout | `120s` |
+| `BACKEND_PORT` | Backend API port | `8080` |
+| `CORS_ALLOWED_ORIGINS` | Frontend origin | `http://localhost:5173` |
+| `VITE_API_BASE_URL` | Future frontend API base | `http://localhost:8080/api` |
+
+## Backend API
+
+The Spring Boot service lives in [`backend/`](backend/README.md) and connects
+to the existing `dupdb` schema.
+
+```text
+GET /api/health
+GET /api/customers?page=0&size=20&sort=id,asc
+GET /api/customers/{id}
+GET /api/products?page=0&size=20&sort=id,asc
+GET /api/products/{id}
+GET /api/duplicates?status=PENDING&page=0&size=20
+GET /api/duplicates/candidates/{customerId}?topK=10&minSimilarity=0.50
+GET /api/dashboard/stats
+POST /api/embeddings/customers/{id}
+POST /api/embeddings/customers/generate-all?batchSize=25&maxCustomers=10
+GET /api/embeddings/stats
+```
+
+- DTO responses only; entities never leave the service layer.
+- Pagination is capped at 100 items per page and sort fields are allow-listed.
+- Errors use RFC 9457 `application/problem+json`.
+- `ddl-auto=validate` and Flyway history validation run at startup; the
+  backend never creates or modifies tables.
+- The embedding `POST` endpoints write only to `record_embeddings`; customer
+  rows are never modified. Unchanged content is skipped, and superseded
+  embeddings are retained as inactive versions.
+- Candidate retrieval is read-only and never calls Ollama. It compares only
+  active customer embeddings of the configured model, excludes the source
+  customer and returns `embeddingSimilarity = 1 - cosine_distance` clamped to
+  `[0, 1]`, then scores and orders candidates by hybrid score. It never
+  persists duplicate pairs.
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+Run the backend tests (the database must be running; repository tests use the
+real schema and roll back):
+
+```bash
+docker compose up -d db
+cd backend
+./mvnw test
+```
 
 ## Data model
 
@@ -239,8 +533,9 @@ Copy `.env.example` to `.env` for local overrides. `.env` is ignored by git.
   was moved to `record_embeddings` and retired.
 - `products` — future extension point; currently empty.
 - `record_embeddings` — canonical embedding store for customers and products.
-  `vector(1024)`, `content_hash`, `model`, `entity_version`, `is_active`,
-  HNSW cosine index.
+  `vector(768)`, `content_hash`, `model`, `entity_version`, `is_active`,
+  HNSW cosine index. Customer vectors are written by the API on demand; a
+  partial unique index allows only one active row per customer/model.
 - `duplicate_pairs` — customer or product pairs, similarity, status,
   timestamps, canonical A-B/B-A uniqueness.
 - `duplicate_reviews` — append-only human decisions.
@@ -260,10 +555,11 @@ database/migrations/V2__add_products_and_record_embeddings.sql
 database/migrations/V3__harden_customers_and_duplicate_pairs.sql
 database/migrations/V4__add_duplicate_reviews.sql
 database/migrations/V5__retire_legacy_customer_embedding.sql
+database/migrations/V6__switch_embeddings_to_nomic_embed_text.sql
 ```
 
 `database/init.sql` only creates the `vector` extension. Do not add table DDL
-there. To add a schema change, create `V6__...sql` and run:
+there. To add a schema change, create `V7__...sql` and run:
 
 ```bash
 docker compose run --rm flyway migrate
@@ -290,15 +586,31 @@ Details: [`datasets/README.md`](datasets/README.md).
   documentation, environment template.
 - [x] **Phase 2 — Database preparation:** Flyway migrations, embedding store,
   products extension point, pair/review integrity, runtime verification.
-- [ ] **Phase 3 — Backend foundation:** Spring Boot skeleton, health endpoint,
-  PostgreSQL connectivity, OpenAPI.
-- [ ] **Phase 4 — Embeddings:** Ollama + `bge-m3`, embedding persistence, HNSW
-  retrieval.
-- [ ] **Phase 5 — Hybrid matching:** normalisation, candidate retrieval,
-  scoring, `duplicate_pairs`.
+- [x] **Phase 3 — Backend foundation:** Spring Boot skeleton, layered API,
+  PostgreSQL connectivity, Flyway/Hibernate validation, Swagger, tests.
+- [x] **Phase 4a — Embedding generation:** Ollama + `nomic-embed-text`
+  (temporary 768-dim model; `bge-m3` remains the long-term target), canonical
+  text, content hashing, single/batch generation and versioned persistence.
+- [x] **Phase 4b — Vector retrieval (Phase 5.1 candidate retrieval):**
+  parameterized `pgvector` cosine candidate retrieval over active embeddings,
+  same-model filtering, source exclusion, similarity threshold and `topK`, plus
+  unit and real-PostgreSQL integration tests.
+- [x] **Phase 5.2 — Hybrid duplicate scoring:** deterministic name, email,
+  phone and address similarity combined with embedding similarity using
+  configurable weights, confidence bands, hybrid ordering and read-only API
+  output.
+- [x] **Phase 5.3 — Calibration and evaluation:** read-only workflow using
+  the 150 real `original_id` positives and 300 deterministic assumed
+  negatives, threshold and weight sweeps, score distributions, metrics and a
+  generated report. Uses **proxy embeddings only** because only one real
+  production embedding exists; it is not production-model calibration.
+- [ ] **Next phase — Controlled batch embedding and production-scale
+  candidate detection:** generate the remaining real embeddings, rerun
+  calibration with `nomic-embed-text`, then implement all-pairs extraction and
+  `duplicate_pairs` persistence.
 - [ ] **Phase 6 — Review API + UI:** queue, pair comparison, confirm/reject.
-- [ ] **Phase 7 — Evaluation:** JUnit/Mockito/Testcontainers, precision/recall
-  on the labelled seed set, final documentation.
+- [ ] **Phase 7 — Evaluation and hardening:** real-embedding precision/recall
+  against the labelled seed set, Testcontainers, final documentation.
 
 ## Reset (development only)
 
@@ -336,8 +648,27 @@ a new migration instead. Do not delete `flyway_schema_history`.
 **Existing pre-Flyway database**
 
 The Compose configuration baselines it at version `0`, then runs the idempotent
-V1 and V2–V5. This path was tested with 950 pre-existing rows; row count was
+V1 and V2–V6. This path was tested with 950 pre-existing rows; row count was
 preserved.
+
+**Embedding endpoints return HTTP 503**
+
+Check that Ollama is running and the model is installed:
+
+```bash
+curl -s http://localhost:11434/api/tags
+ollama pull nomic-embed-text
+```
+
+If the backend itself runs in Docker, `OLLAMA_BASE_URL` must not be
+`localhost`: use `http://host.docker.internal:11434` on Docker Desktop, or the
+host gateway address on Linux.
+
+**Embedding endpoint returns HTTP 502**
+
+The provider returned a vector that failed validation. Check that
+`EMBEDDING_DIMENSIONS` matches the pulled model (768 for `nomic-embed-text`).
+The previous active embedding is left untouched.
 
 **Docker image platform warning on Apple Silicon**
 
