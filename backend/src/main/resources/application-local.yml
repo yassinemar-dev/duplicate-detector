@@ -1,0 +1,17 @@
+# Local development profile.
+#
+# Activate with:
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+# or:
+#   java -jar target/smartdup-backend-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
+#
+# It assumes PostgreSQL is published on localhost:5432 by docker-compose.yml.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/dupdb}
+    username: ${DB_USERNAME:dup}
+    password: ${DB_PASSWORD:dup}
+
+logging:
+  level:
+    com.smartdup: DEBUG
