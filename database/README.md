@@ -110,12 +110,12 @@ Canonical embedding store for customers and products. One row per
 | `id` | `BIGSERIAL` | Primary key |
 | `customer_id` | `BIGINT` | FK `customers.id`, cascade delete |
 | `product_id` | `BIGINT` | FK `products.id`, cascade delete |
-| `model` | `VARCHAR(100)` | Default `bge-m3` |
-| `dimensions` | `SMALLINT` | Default `1024`, must be positive |
+| `model` | `VARCHAR(100)` | Default `nomic-embed-text` (temporary) |
+| `dimensions` | `SMALLINT` | Default `768`, must be positive |
 | `content_hash` | `CHAR(64)` | SHA-256 hex of canonical content |
 | `entity_version` | `BIGINT` | Source record version, default `1` |
 | `is_active` | `BOOLEAN` | Current embedding for this model |
-| `embedding` | `vector(1024)` | Not null |
+| `embedding` | `vector(768)` | Not null |
 | `created_at` | `TIMESTAMPTZ` | Default `now()` |
 
 Constraints and uniqueness:
@@ -179,11 +179,16 @@ if the product requires merge/cluster workflows.
 
 ## Embedding dimension
 
-`bge-m3` (BAAI) produces **1024-dimensional** dense embeddings. The model is
-multilingual and supports long context; Ollama's `bge-m3` returns a 1024-float
-vector. The schema and HNSW index enforce `vector(1024)`. If a different model
-is introduced, add a migration that changes the vector dimension and rebuilds
-the index; do not mix dimensions in one column.
+The schema currently uses the locally installed Ollama model
+**`nomic-embed-text`**, which produces **768-dimensional** dense embeddings.
+V6 changes `record_embeddings.embedding` from `vector(1024)` to `vector(768)`
+and rebuilds the HNSW index. `record_embeddings` was empty when V6 was
+applied, so no vector backfill was needed.
+
+`bge-m3` (BAAI) remains the long-term target: it is multilingual, supports long
+context and returns **1024-dimensional** vectors. Switching back requires a new
+migration that changes the column to `vector(1024)` and rebuilds the HNSW
+index after re-embedding. Never mix dimensions in one column.
 
 ## HNSW tuning
 
@@ -237,7 +242,7 @@ docker compose exec db psql -U dup -d dupdb -c \
 ```
 
 Cosine similarity smoke test without real embeddings (uses a constant vector;
-replace with two real bge-m3 vectors later):
+replace with two real nomic-embed-text vectors later):
 
 ```bash
 docker compose exec db psql -U dup -d dupdb -c \
@@ -246,7 +251,7 @@ docker compose exec db psql -U dup -d dupdb -c \
 ```
 
 Expected distances: `0` and `1` for the 3-dimensional smoke test. The
-production column is `vector(1024)`.
+production column is currently `vector(768)`.
 
 ## Reset (development only)
 

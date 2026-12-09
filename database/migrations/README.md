@@ -11,6 +11,7 @@ This directory is the **single source of truth** for the database schema.
 | V3 | `V3__harden_customers_and_duplicate_pairs.sql` | Relaxes optional contact fields, adds customer integrity constraints/indexes, adds product pairs, status checks, canonical A-B/B-A uniqueness and timestamps. |
 | V4 | `V4__add_duplicate_reviews.sql` | Adds append-only `duplicate_reviews` history. |
 | V5 | `V5__retire_legacy_customer_embedding.sql` | Drops the legacy `customers.embedding` column after V2 copies its data. |
+| V6 | `V6__switch_embeddings_to_nomic_embed_text.sql` | Temporarily switches `record_embeddings.embedding` from `vector(1024)` to `vector(768)` for `nomic-embed-text`, updates model/dimension defaults and rebuilds the HNSW index. Refuses to run if embeddings already exist. |
 
 ## Rules
 
