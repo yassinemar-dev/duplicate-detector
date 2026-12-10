@@ -21,8 +21,8 @@ algorithms.
 > `nomic-embed-text`. Production-model calibration therefore remains blocked
 > until the remaining embeddings are generated in a later, controlled phase.
 > Candidate retrieval still returns an empty list until more customers are
-> embedded. Duplicate-pair persistence, review actions and the React frontend
-> are **not implemented yet**.
+> embedded. Review actions are available through the API; all-pairs
+> duplicate-pair persistence and the React frontend are **not implemented yet**.
 
 ## What exists today
 
@@ -48,11 +48,11 @@ algorithms.
 | Hybrid duplicate scoring | Implemented (read-only; embedding + name/email/phone/address) |
 | Calibration / evaluation (Phase 5.3) | Implemented read-only; proxy embeddings only, **not** production-model calibration |
 | Swagger / OpenAPI | Implemented |
-| Backend tests | 152 unit/slice/integration tests (1 opt-in live test skipped by default) |
+| Backend tests | 194 database-independent tests + DB integration tests (1 opt-in live test) |
 | React frontend | Empty placeholder (`frontend/README.md`) |
 | Ollama / nomic-embed-text | Implemented for customer embeddings (temporary 768-dim model) |
 | Duplicate-pair persistence / matching | Planned |
-| Review actions | Planned |
+| Review actions | Implemented over stored pairs (pair detail, confirm/reject/skip, append-only history) |
 
 ## Target stack
 
@@ -91,10 +91,10 @@ hybrid score (semantic + deterministic signals, implemented)
 confidence band (HIGH / MEDIUM / LOW)
       |
       v
-duplicate_pairs (PENDING -> review, planned)
+duplicate_pairs (stored pairs, PENDING -> reviewed)
       |
       v
-duplicate_reviews (append-only history, planned)
+duplicate_reviews (append-only history, review API implemented)
       |
       v
 React review UI (planned)

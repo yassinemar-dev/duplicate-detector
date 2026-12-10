@@ -8,7 +8,7 @@
 
 - **What it is:** An academic backend/system for detecting duplicate or highly similar customer (and future product/business) records using embeddings + pgvector candidate retrieval + deterministic/hybrid similarity scoring.
 - **Current implemented state (evidence-based):** PostgreSQL/pgvector schema managed by Flyway migrations (V1–V6), synthetic customer dataset (950 rows) + loader scripts, Spring Boot REST read API, customer embedding generation (Ollama `nomic-embed-text`, 768 dims), pgvector candidate retrieval, read-only hybrid duplicate scoring, and read-only calibration/analysis tooling (Phase 5.3 / decision analysis / guardrail validation / external-validation prep artifacts present in working tree).
-- **Not implemented / not productized:** Frontend UI (placeholder only), automatic all-pairs matching/persistence workflow as a normal API flow, duplicate review actions API, authentication/authorization, production deployment manifests/CI, real external validation dataset adjudication.
+- **Not implemented / not productized:** Frontend UI (placeholder only), automatic all-pairs matching/persistence workflow as a normal API flow, authentication/authorization, production deployment manifests/CI, real external validation dataset adjudication.
 - **Domain model (implemented/planned):** customers, products (schema present, empty), record embeddings, duplicate pairs, duplicate reviews; duplicate groups intentionally deferred.
 
 ## 2. Tech Stack (versions from package/config files)
@@ -255,7 +255,7 @@ Only **1 commit** exists in the repository (`git log --all`).
 - Read-only retrieval/scoring path uses parameterized SQL for pgvector lookup.
 - Embedding generation handles `SKIPPED/REUSED/GENERATED` and validates embedding dimensions/finite values.
 - Non-destructive data loader preserves existing rows (`ON CONFLICT DO NOTHING`).
-- Tests exist across controller/service/repository/calibration/analysis areas. Database-independent unit and MVC slice tests pass without a database (166 tests verified for the CI exclusion set); integration tests require a live, pre-seeded PostgreSQL/pgvector database (950 customers plus real `nomic-embed-text` embeddings). The live Ollama integration test is opt-in via `OLLAMA_INTEGRATION_TEST=true`.
+- Tests exist across controller/service/repository/calibration/analysis areas. Database-independent unit and MVC slice tests pass without a database (194 tests verified for the CI exclusion set); integration tests require a live, pre-seeded PostgreSQL/pgvector database (950 customers plus real `nomic-embed-text` embeddings). The live Ollama integration test is opt-in via `OLLAMA_INTEGRATION_TEST=true`.
 
 ### 8.2 Risks / issues
 

@@ -9,8 +9,8 @@ hybrid duplicate score. It also provides a read-only Phase 5.3 calibration
 runner that evaluates the scoring pipeline against the 150 labelled
 `original_id` relationships using deterministic **proxy embeddings**; it is
 not production-model calibration and does not change production configuration.
-Duplicate-pair persistence, all-pairs matching and review actions are not
-implemented yet.
+All-pairs duplicate-pair persistence and matching are not implemented yet; the
+review API works over stored pairs.
 
 ## Status
 
@@ -29,8 +29,9 @@ implemented yet.
 | Calibration / evaluation (Phase 5.3) | Implemented (read-only; proxy embeddings only) |
 | Spring AI Ollama integration | Implemented (`nomic-embed-text`, 768 dimensions; temporary) |
 | Swagger UI / OpenAPI | Implemented |
-| Unit / repository / controller tests | Implemented (152 tests, 1 opt-in skipped) |
-| Duplicate-pair persistence / matching / review actions | Not implemented |
+| Unit / repository / controller tests | Implemented (194 database-independent tests + DB integration tests, 1 opt-in live test) |
+| Duplicate-pair persistence / matching | Not implemented (schema and review API exist for stored pairs) |
+| Duplicate review API | Implemented (pair detail, confirm/reject/skip, append-only history) |
 
 ## Stack
 
@@ -188,6 +189,9 @@ Base path: `/api`.
 | GET | `/api/products` | Paginated products (empty for now) |
 | GET | `/api/products/{id}` | One product |
 | GET | `/api/duplicates` | Paginated duplicate pairs, optional `status` |
+| GET | `/api/duplicates/{id}` | One pair with both sides resolved into full records |
+| POST | `/api/duplicates/{id}/reviews` | Append a review and update the pair status |
+| GET | `/api/duplicates/{id}/reviews` | Append-only review history, newest first |
 | GET | `/api/duplicates/candidates/{customerId}` | Similar customers with read-only hybrid duplicate scores |
 | GET | `/api/dashboard/stats` | Aggregate counters |
 | POST | `/api/embeddings/customers/{id}` | Generate, reuse or skip one customer embedding |
@@ -204,6 +208,50 @@ status=PENDING     /api/duplicates only: PENDING|CONFIRMED|REJECTED|SKIPPED
 ```
 
 Errors use RFC 9457 `application/problem+json`.
+
+### Duplicate pair review
+
+`GET /api/duplicates/{id}` returns one candidate pair with both sides resolved
+into full customer records for customer pairs (or full products for product
+pairs), plus the similarity score and current review status.
+
+`POST /api/duplicates/{id}/reviews` appends one row to `duplicate_reviews` and
+updates `duplicate_pairs.status` in a single transaction, then returns both the
+updated pair and the new review:
+
+```json
+{
+  "decision": "CONFIRMED",
+  "reviewer": "alice@example.fr",
+  "comment": "Same person, different email"
+}
+```
+
+| Field | Required | Constraint |
+| --- | --- | --- |
+| `decision` | yes | `CONFIRMED`, `REJECTED` or `SKIPPED` |
+| `reviewer` | yes | 1–120 characters (`VARCHAR(120)`) |
+| `comment` | no | at most 4000 characters (API limit; the column is `TEXT`) |
+
+The decision becomes the new pair status. The transition matrix is deliberately
+permissive: every decision is accepted from every status, so `PENDING` and
+`SKIPPED` pairs can be resolved and `CONFIRMED` / `REJECTED` pairs can be
+re-reviewed. History is append-only: a new submission never updates or deletes
+earlier review rows.
+
+| Current status | Allowed decisions | New status |
+| --- | --- | --- |
+| `PENDING` | `CONFIRMED`, `REJECTED`, `SKIPPED` | same as the decision |
+| `SKIPPED` | `CONFIRMED`, `REJECTED`, `SKIPPED` | same as the decision |
+| `CONFIRMED` | `CONFIRMED`, `REJECTED`, `SKIPPED` | same as the decision |
+| `REJECTED` | `CONFIRMED`, `REJECTED`, `SKIPPED` | same as the decision |
+
+`GET /api/duplicates/{id}/reviews` returns that history newest first. It
+supports `page`, `size` and `sort`; the allowed sort fields are `id`, `createdAt`
+and `decision`, and the default is `createdAt,desc`.
+
+A missing pair returns `404`. Invalid bodies, unknown decisions, a missing
+`reviewer` and over-long fields return `400` as RFC 9457 problem details.
 
 ### Embedding generation
 
@@ -429,13 +477,20 @@ empty `results` array in the current database.
 ## Tests
 
 ```bash
-docker compose up -d db   # repository tests use the real schema
+# database-independent suite (same selection as CI)
 cd backend
+./mvnw test \
+  -Dtest='!*IntegrationTest,!*RepositoryTest,!Phase644GapAnalysisTest,!ExternalValidationPacketGenerationTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false
+
+# additional database-dependent tests
+docker compose up -d db
 ./mvnw test
 ```
 
-The default suite runs **152 tests** (0 failures, 1 skipped). The skipped test is
-the opt-in live Ollama check. To run it:
+The database-independent suite runs **194 tests** (0 failures). The repository
+and integration tests listed below require a live, pre-seeded PostgreSQL/pgvector
+database. The live Ollama check is opt-in. To run it:
 
 ```bash
 OLLAMA_INTEGRATION_TEST=true \
@@ -450,6 +505,8 @@ Test slices:
 | `PaginationUtilsTest` | Unit | Defaults, allow-list, direction, bounds |
 | `CustomerServiceTest` | Unit | Mapping and not-found handling |
 | `DuplicateServiceTest` | Unit | Batch resolution of both pair sides |
+| `DuplicateReviewPolicyTest` | Unit | Review status transition matrix |
+| `DuplicateReviewServiceTest` | Unit | Transactional review append, status update, not-found and history ordering |
 | `TextRepresentationBuilderTest` | Unit | Canonical field order, null/blank handling, phone/address/Unicode normalisation |
 | `ContentHashServiceTest` | Unit | Known SHA-256 vector, determinism, change detection |
 | `EmbeddingServiceTest` | Unit | Model pinning, dimension checks, non-finite values, provider error mapping |
@@ -470,6 +527,7 @@ Test slices:
 | `EmbeddingControllerTest` | MVC slice | JSON contract, validation, 404/502/503 problem details |
 | `CustomerControllerTest` | MVC slice | JSON, pagination, 404 problem detail, validation |
 | `DuplicateControllerTest` | MVC slice | Status filter, enum validation and hybrid candidate endpoint contract |
+| `DuplicateReviewControllerTest` | MVC slice | Pair detail, review submission validation, 404 and history order |
 | `HealthControllerTest` | MVC slice | 200/503 health contract |
 | `DatabaseMappingRepositoryTest` | JPA slice | Real PostgreSQL mapping: customer, product, pgvector, pair, review; all inserted rows roll back |
 | `RecordEmbeddingRepositoryTest` | JPA slice | Real DB active/hash/version queries and uniqueness constraints |

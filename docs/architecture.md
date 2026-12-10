@@ -11,8 +11,9 @@
 > calibration/evaluation runner exist today. Calibration currently uses
 > deterministic **proxy embeddings**, because only customer 1 has a real
 > `nomic-embed-text` vector; it does not validate production-model behaviour.
-> All-pairs extraction, duplicate-pair persistence, review actions and the React
-> application have not been implemented yet.
+> All-pairs extraction, duplicate-pair persistence and the React application
+> have not been implemented yet; review actions are available through the API
+> over stored pairs.
 
 ## 1. Goals
 
@@ -483,8 +484,9 @@ Copy `.env.example` to `.env` for local overrides. Never commit `.env`.
   pre-seeded database (950 customers plus real `nomic-embed-text` embeddings
   for the dataset-dependent evaluations); the live Ollama test is opt-in via
   `OLLAMA_INTEGRATION_TEST=true`.
-- The suite contains 152 tests: 151 run by default and 1 opt-in live Ollama test
-  is skipped. The opt-in test verifies a real 768-dimensional vector.
+- The database-independent suite contains 194 tests. The repository and
+  integration tests additionally require a live, pre-seeded database, and 1
+  opt-in live Ollama test verifies a real 768-dimensional vector.
 - Generation tests cover skip, regenerate, reused versions, active-version
   uniqueness, duplicate hashes, persistence, repeated runs, provider failure
   and batch failure tracking.
@@ -526,8 +528,9 @@ Copy `.env.example` to `.env` for local overrides. Never commit `.env`.
 
 The backend currently exposes read endpoints over the existing seed data,
 customer embedding generation, single-customer candidate retrieval, read-only
-hybrid scoring and an opt-in read-only proxy calibration runner. All-pairs
-detection, pair persistence and review actions remain future work.
+hybrid scoring, an opt-in read-only proxy calibration runner and the duplicate
+review API (pair detail, confirm/reject/skip and append-only history).
+All-pairs detection and pair persistence remain future work.
 
 ## 9. Delivery phases
 
@@ -555,7 +558,9 @@ detection, pair persistence and review actions remain future work.
    the remaining real embeddings, rerun calibration with `nomic-embed-text`,
    then implement controlled all-pairs extraction and `duplicate_pairs`
    persistence.
-9. **Review API + UI** (planned) — queue, pair details, confirm/reject actions.
+9. **Review API + UI** (API implemented, UI planned) — pair details,
+   confirm/reject/skip with append-only history and transactional status
+   updates; the review queue and React UI are still planned.
 10. **Evaluation and hardening** (planned) — real-embedding precision/recall
     against the labelled seed set, reproducibility and final
     documentation.

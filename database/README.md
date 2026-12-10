@@ -157,7 +157,7 @@ Constraints:
 ### `duplicate_reviews`
 
 Append-only human review history. `duplicate_pairs.status` is the current
-state; the application should update it and insert a review in one transaction.
+state; the review API updates it and inserts a review in one transaction.
 
 | Column | Type | Notes |
 | --- | --- | --- |
