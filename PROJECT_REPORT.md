@@ -24,7 +24,7 @@
 | Migrations | Flyway | Docker image `flyway/flyway:10-alpine` for CLI; Spring Flyway enabled; Flyway core/postgres deps in pom | Schema source: `database/migrations/V1..V6` |
 | ORM / DB access | Spring Data JPA + Hibernate + JDBC | Hibernate via Spring Boot 3.5; `hibernate-vector` `6.6.48.Final`; PostgreSQL driver managed by Boot | `ddl-auto=validate` |
 | Connection pool | HikariCP | Spring Boot managed (default) | Configured via `application.yml` |
-| Testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers | Spring Boot managed; Testcontainers BOM `1.21.4` | Tests exist for services/controllers/repos/calibration/validation flows |
+| Testing | JUnit 5, Mockito, Spring Boot Test | Spring Boot managed | Unit and MVC slice tests run without a database; integration tests need a live, pre-seeded PostgreSQL/pgvector DB (950 customers + real `nomic-embed-text` embeddings); live Ollama test is opt-in via `OLLAMA_INTEGRATION_TEST=true` |
 | Python tooling | Python script + Faker | `Faker>=33.0.0` (`scripts/requirements.txt`) | Dataset generation only |
 | Frontend (planned) | React + TypeScript + Vite + Tailwind + shadcn/ui + React Router + TanStack Query | **No package.json / no implementation** (only `frontend/README.md`) | Placeholder |
 | Container/orchestration | Docker Compose | Compose file present (no `version:` key; modern Compose format) | Services: `db`, `flyway` |
@@ -40,7 +40,7 @@
 ├── .env.example                      # Safe local env var template (no secrets)
 ├── .gitignore                        # Ignore rules (env, venv, build outputs, IDE, logs)
 ├── backend/                          # Spring Boot API (main implemented application)
-│   ├── pom.xml                       # Maven build, Java 21, Spring Boot/AI/Testcontainers deps
+│   ├── pom.xml                       # Maven build, Java 21, Spring Boot/AI deps
 │   ├── mvnw / mvnw.cmd / .mvn/       # Maven wrapper
 │   ├── README.md                     # Backend-specific run/API/config notes
 │   └── src/
@@ -255,7 +255,7 @@ Only **1 commit** exists in the repository (`git log --all`).
 - Read-only retrieval/scoring path uses parameterized SQL for pgvector lookup.
 - Embedding generation handles `SKIPPED/REUSED/GENERATED` and validates embedding dimensions/finite values.
 - Non-destructive data loader preserves existing rows (`ON CONFLICT DO NOTHING`).
-- Tests exist across controller/service/repository/calibration/analysis areas (test files present; recent checkpoint noted 195 tests passing in prior phase runs, but not re-executed in this audit).
+- Tests exist across controller/service/repository/calibration/analysis areas. Database-independent unit and MVC slice tests pass without a database (166 tests verified for the CI exclusion set); integration tests require a live, pre-seeded PostgreSQL/pgvector database (950 customers plus real `nomic-embed-text` embeddings). The live Ollama integration test is opt-in via `OLLAMA_INTEGRATION_TEST=true`.
 
 ### 8.2 Risks / issues
 

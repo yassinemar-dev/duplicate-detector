@@ -610,7 +610,7 @@ Details: [`datasets/README.md`](datasets/README.md).
   `duplicate_pairs` persistence.
 - [ ] **Phase 6 — Review API + UI:** queue, pair comparison, confirm/reject.
 - [ ] **Phase 7 — Evaluation and hardening:** real-embedding precision/recall
-  against the labelled seed set, Testcontainers, final documentation.
+  against the labelled seed set, final documentation.
 
 ## Reset (development only)
 

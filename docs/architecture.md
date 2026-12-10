@@ -479,8 +479,10 @@ Copy `.env.example` to `.env` for local overrides. Never commit `.env`.
 - Mockito isolates the Ollama model in ordinary tests; provider failures are
   covered without requiring a live model.
 - Repository and integration tests run against the real PostgreSQL/pgvector
-  schema (`replace = NONE`) and roll back all writes; Testcontainers can
-  replace the local database in CI later.
+  schema (`replace = NONE`) and roll back all writes. They require a live,
+  pre-seeded database (950 customers plus real `nomic-embed-text` embeddings
+  for the dataset-dependent evaluations); the live Ollama test is opt-in via
+  `OLLAMA_INTEGRATION_TEST=true`.
 - The suite contains 152 tests: 151 run by default and 1 opt-in live Ollama test
   is skipped. The opt-in test verifies a real 768-dimensional vector.
 - Generation tests cover skip, regenerate, reused versions, active-version
@@ -555,5 +557,5 @@ detection, pair persistence and review actions remain future work.
    persistence.
 9. **Review API + UI** (planned) — queue, pair details, confirm/reject actions.
 10. **Evaluation and hardening** (planned) — real-embedding precision/recall
-    against the labelled seed set, Testcontainers, reproducibility and final
+    against the labelled seed set, reproducibility and final
     documentation.
