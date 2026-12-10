@@ -26,5 +26,11 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Build and verify
-        run: ./mvnw -B verify
+      - name: Build and verify (database-independent tests)
+        # DB-dependent integration tests are skipped in CI: they require a
+        # live, pre-seeded pgvector database (950 customers) plus real Ollama
+        # nomic-embed-text embeddings, which GitHub-hosted runners do not have.
+        run: >-
+          ./mvnw -B verify
+          -Dtest='!*IntegrationTest,!*RepositoryTest,!Phase644GapAnalysisTest,!ExternalValidationPacketGenerationTest'
+          -Dsurefire.failIfNoSpecifiedTests=false
