@@ -68,6 +68,14 @@ public class DuplicatePair {
         this.status = status == null ? DuplicateStatus.PENDING : status;
     }
 
+    /**
+     * Applies a reviewed status. The caller must persist the entity in the same
+     * transaction as the corresponding {@code duplicate_reviews} insert.
+     */
+    public void changeStatus(DuplicateStatus status) {
+        this.status = Objects.requireNonNull(status, "status");
+    }
+
     public Long getId() {
         return id;
     }
