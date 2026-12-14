@@ -132,6 +132,10 @@ app:
     output: ${CALIBRATION_OUTPUT:target/calibration-report.md}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  security:
+    # X-API-Key required for mutating endpoints when set. When empty, mutating
+    # endpoints are allowed only on the local profile.
+    api-key: ${API_KEY:}
 
 logging:
   level:
