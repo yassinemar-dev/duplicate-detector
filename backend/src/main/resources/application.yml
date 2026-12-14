@@ -112,8 +112,11 @@ app:
     # Phase 6.4 persistence decision. This is deliberately separate from the
     # HIGH/MEDIUM confidence bands above; those bands remain classification
     # labels only and are not persistence rules.
+    # Default 0.76 is a synthetic-only owner policy decision (2026-12-14, Option 2):
+    # avoids false positives on the 150 labelled seed relationships, accepts lower
+    # recall. NOT production-validated; REQUIRES_EXTERNAL_VALIDATION remains.
     persistence:
-      decision-threshold: ${DUPLICATE_DECISION_THRESHOLD:0.70}
+      decision-threshold: ${DUPLICATE_DECISION_THRESHOLD:0.76}
       top-k: ${DUPLICATE_PERSISTENCE_TOP_K:50}
       min-similarity: ${DUPLICATE_PERSISTENCE_MIN_SIMILARITY:0.50}
   # Opt-in read-only calibration runner. Disabled in normal application runs.

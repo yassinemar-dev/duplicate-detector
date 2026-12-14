@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
  */
 @SpringBootTest(properties = {
         "app.embedding.model=test-duplicate-persistence-model",
-        "app.duplicate.persistence.decision-threshold=0.70",
+        "app.duplicate.persistence.decision-threshold=0.76",
         "app.duplicate.persistence.top-k=10",
         "app.duplicate.persistence.min-similarity=0.50"
 })

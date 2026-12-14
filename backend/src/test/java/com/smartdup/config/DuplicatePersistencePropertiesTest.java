@@ -10,9 +10,9 @@ class DuplicatePersistencePropertiesTest {
     @Test
     void acceptsDocumentedProductionDefaults() {
         DuplicatePersistenceProperties properties =
-                new DuplicatePersistenceProperties(0.70, 50, 0.50);
+                new DuplicatePersistenceProperties(0.76, 50, 0.50);
 
-        assertThat(properties.decisionThreshold()).isEqualTo(0.70);
+        assertThat(properties.decisionThreshold()).isEqualTo(0.76);
         assertThat(properties.topK()).isEqualTo(50);
         assertThat(properties.minSimilarity()).isEqualTo(0.50);
     }
