@@ -119,6 +119,11 @@ app:
       decision-threshold: ${DUPLICATE_DECISION_THRESHOLD:0.76}
       top-k: ${DUPLICATE_PERSISTENCE_TOP_K:50}
       min-similarity: ${DUPLICATE_PERSISTENCE_MIN_SIMILARITY:0.50}
+  duplicates:
+    detect:
+      # Guard for POST /api/duplicates/detect mode=PERSIST. Default false:
+      # PERSIST returns 409 with a clear synthetic-only/not-production-authorized message.
+      persist-enabled: ${DUPLICATE_DETECT_PERSIST_ENABLED:false}
   # Opt-in read-only calibration runner. Disabled in normal application runs.
   calibration:
     enabled: ${CALIBRATION_ENABLED:false}

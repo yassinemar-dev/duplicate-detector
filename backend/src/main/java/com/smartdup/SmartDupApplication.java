@@ -1,5 +1,6 @@
 package com.smartdup;
 
+import com.smartdup.config.DuplicateDetectProperties;
 import com.smartdup.config.DuplicatePersistenceProperties;
 import com.smartdup.config.DuplicateScoringProperties;
 import org.springframework.boot.SpringApplication;
@@ -9,7 +10,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @SpringBootApplication
 @EnableConfigurationProperties({
         DuplicateScoringProperties.class,
-        DuplicatePersistenceProperties.class
+        DuplicatePersistenceProperties.class,
+        DuplicateDetectProperties.class
 })
 public class SmartDupApplication {
 

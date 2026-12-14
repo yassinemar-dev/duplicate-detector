@@ -38,6 +38,11 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", ex.getMessage(), request);
     }
 
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail handleConflict(ConflictException ex, HttpServletRequest request) {
+        return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), request);
+    }
+
     @ExceptionHandler(EmbeddingUnavailableException.class)
     public ProblemDetail handleEmbeddingUnavailable(EmbeddingUnavailableException ex,
                                                     HttpServletRequest request) {
