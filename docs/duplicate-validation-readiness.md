@@ -508,6 +508,15 @@ expand the sample rather than assigning synthetic labels.
 
 REQUIRES_EXTERNAL_VALIDATION
 
+### Policy decision (2026-12-14, owner/CEO)
+
+- **Decision:** Option 2 from `docs/duplicate-persistence-report.md` section 11.
+- **Decision threshold:** `0.76` (separate persistence decision threshold; scoring weights and HIGH/MEDIUM confidence bands unchanged).
+- **Rationale:** avoid false positives; accept lower recall.
+- **Scope:** synthetic dataset only. Not production-validated.
+- **Dry-run validation evidence (2026-12-14):** `DUPLICATE_DECISION_THRESHOLD=0.76` dry-run against local PostgreSQL/pgvector (`950` customers, `950` active `nomic-embed-text` embeddings, `0` duplicate_pairs/reviews) reported `TP 95 / FP 0 / FN 55`, qualifying `95`, precision `1.0000`, recall `0.6333`, F1 `0.7755`, acceptable=`YES` on the synthetic labelled set. No DB writes.
+- **Status:** this records an owner decision for controlled synthetic-scope operation only. It does **not** satisfy external/adjudicated validation acceptance criteria and does **not** authorize production persistence. `REQUIRES_EXTERNAL_VALIDATION` remains unchanged.
+
 ---
 
 ## 11. Exact next step

@@ -231,3 +231,12 @@ Persistence remains blocked until an explicit policy decision is made about the
    persist if it passes.
 
 No such change was made in this phase.
+
+### Policy decision (2026-12-14, owner/CEO)
+
+- **Decision:** Option 2 selected.
+- **Decision threshold:** `0.76` (separate `app.duplicate.persistence.decision-threshold` / `DUPLICATE_DECISION_THRESHOLD`; HIGH/MEDIUM confidence bands remain unchanged).
+- **Rationale:** avoid false positives; accept lower recall.
+- **Scope:** synthetic dataset only (`950` customers, `150` labelled duplicate relationships, real stored `nomic-embed-text` embeddings). **Not production-validated.**
+- **Dry-run validation (2026-12-14, env override `DUPLICATE_DECISION_THRESHOLD=0.76`, no DB writes):** evaluated customers `950`, qualifying unordered pairs `95`, `TP 95 / FP 0 / FN 55 / TN n/a (pair-level labelled-set validation)`, precision `1.0000`, recall `0.6333`, F1 `0.7755`, acceptable for controlled persistence by the Phase 6.4 validator = `YES` on this synthetic labelled set.
+- **Production authorization:** still **NOT authorized for production**. `REQUIRES_EXTERNAL_VALIDATION` remains in force (`docs/duplicate-validation-readiness.md`, `docs/external-validation-protocol.md`). The controlled PERSIST API path remains guarded by `app.duplicates.detect.persist-enabled=false` by default and returns a clear 409 when disabled.
