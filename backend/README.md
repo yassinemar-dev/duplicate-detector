@@ -9,8 +9,9 @@ hybrid duplicate score. It also provides a read-only Phase 5.3 calibration
 runner that evaluates the scoring pipeline against the 150 labelled
 `original_id` relationships using deterministic **proxy embeddings**; it is
 not production-model calibration and does not change production configuration.
-All-pairs duplicate-pair persistence and matching are not implemented yet; the
-review API works over stored pairs.
+All-pairs bulk matching is not productized. Controlled detection is available
+via `POST /api/duplicates/detect` (DRY_RUN default; PERSIST guarded and disabled
+by default). The review API works over stored pairs.
 
 ## Status
 
@@ -30,8 +31,9 @@ review API works over stored pairs.
 | Spring AI Ollama integration | Implemented (`nomic-embed-text`, 768 dimensions; temporary) |
 | Swagger UI / OpenAPI | Implemented |
 | Unit / repository / controller tests | Implemented (194 database-independent tests + DB integration tests, 1 opt-in live test) |
-| Duplicate-pair persistence / matching | Not implemented (schema and review API exist for stored pairs) |
+| Duplicate-pair persistence / matching | Controlled detect endpoint implemented (DRY_RUN / guarded PERSIST) |
 | Duplicate review API | Implemented (pair detail, confirm/reject/skip, append-only history) |
+| Mutating-endpoint API key guard | Implemented (`X-API-Key`, local-profile bypass when key empty) |
 
 ## Stack
 
@@ -193,6 +195,7 @@ Base path: `/api`.
 | POST | `/api/duplicates/{id}/reviews` | Append a review and update the pair status |
 | GET | `/api/duplicates/{id}/reviews` | Append-only review history, newest first |
 | GET | `/api/duplicates/candidates/{customerId}` | Similar customers with read-only hybrid duplicate scores |
+| POST | `/api/duplicates/detect?mode=DRY_RUN\|PERSIST` | Controlled detection (DRY_RUN default; PERSIST guarded) |
 | GET | `/api/dashboard/stats` | Aggregate counters |
 | POST | `/api/embeddings/customers/{id}` | Generate, reuse or skip one customer embedding |
 | POST | `/api/embeddings/customers/generate-all` | Batch-generate embeddings with failure tracking |
@@ -252,6 +255,34 @@ and `decision`, and the default is `createdAt,desc`.
 
 A missing pair returns `404`. Invalid bodies, unknown decisions, a missing
 `reviewer` and over-long fields return `400` as RFC 9457 problem details.
+
+### Controlled detection
+
+`POST /api/duplicates/detect?mode=DRY_RUN|PERSIST` (default `DRY_RUN`) evaluates
+candidate pairs using the existing retrieval + hybrid scorer.
+
+- `DRY_RUN`: returns counts and a sample; writes nothing.
+- `PERSIST`: inserts qualifying canonical pairs (`A < B`) as `PENDING`; idempotent;
+  never overwrites an existing pair or its status. Sources without an active
+  embedding are counted and skipped.
+
+Response fields: `sourcesScanned`, `candidatesEvaluated`, `qualifying`,
+`inserted`, `alreadyExisting`, `skippedNoEmbedding`, `thresholdUsed`, `sample`.
+
+Guard: `app.duplicates.detect.persist-enabled` / `DUPLICATE_DETECT_PERSIST_ENABLED`
+defaults to `false`. When disabled, `PERSIST` returns `409` with a clear message
+stating the result is synthetic-only validated and not production-authorized.
+
+Decision threshold default is `0.76` (synthetic-only owner decision 2026-12-14,
+Option 2; not production-authorized).
+
+### API key guard (mutating endpoints)
+
+Mutating endpoints (`POST /api/embeddings/*`, `POST /api/duplicates/detect`,
+`POST /api/duplicates/{id}/reviews`) require header `X-API-Key` when `API_KEY`
+is set. When `API_KEY` is empty, mutating calls are allowed only on the `local`
+Spring profile; otherwise they return `401`. GET endpoints, `/api/health`, and
+Swagger remain open.
 
 ### Embedding generation
 

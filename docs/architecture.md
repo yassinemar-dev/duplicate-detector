@@ -11,9 +11,10 @@
 > calibration/evaluation runner exist today. Calibration currently uses
 > deterministic **proxy embeddings**, because only customer 1 has a real
 > `nomic-embed-text` vector; it does not validate production-model behaviour.
-> All-pairs extraction, duplicate-pair persistence and the React application
-> have not been implemented yet; review actions are available through the API
-> over stored pairs.
+> All-pairs bulk persistence is not productized. Controlled detection
+> (DRY_RUN / guarded PERSIST), review actions, a minimal API-key guard, and a
+> React MVP are implemented. External validation remains required before any
+> production authorization.
 
 ## 1. Goals
 
@@ -558,9 +559,12 @@ All-pairs detection and pair persistence remain future work.
    the remaining real embeddings, rerun calibration with `nomic-embed-text`,
    then implement controlled all-pairs extraction and `duplicate_pairs`
    persistence.
-9. **Review API + UI** (API implemented, UI planned) — pair details,
-   confirm/reject/skip with append-only history and transactional status
-   updates; the review queue and React UI are still planned.
-10. **Evaluation and hardening** (planned) — real-embedding precision/recall
-    against the labelled seed set, reproducibility and final
-    documentation.
+9. **Review API + UI** (implemented MVP) — pair details, confirm/reject/skip
+   with append-only history and transactional status updates. React MVP provides
+   dashboard, list, detail/review and detection pages.
+10. **Controlled detection** (implemented) — `POST /api/duplicates/detect`
+    supports DRY_RUN and guarded PERSIST (default disabled). PERSIST is
+    synthetic-only/not production-authorized.
+11. **Evaluation and hardening** (partial) — synthetic dry-run validated at 0.76
+    (TP 95 / FP 0 / FN 55). External adjudicated validation still required.
+
