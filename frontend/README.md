@@ -1,45 +1,38 @@
-# Frontend (planned)
+# Frontend (MVP)
 
-This folder is reserved for the React + TypeScript + Vite application. It is
-**empty on purpose** during the initialisation phase: no application code,
-routes or components exist yet.
+Minimal React + TypeScript + Vite + Tailwind UI for the Smart Duplicate Detection demo.
 
-## Target stack
+## Pages
 
-- React + TypeScript + Vite
-- Tailwind CSS
-- shadcn/ui
-- React Router
-- TanStack Query
-- Generated or hand-written API types aligned with the backend OpenAPI contract
+- **Dashboard** — `GET /api/dashboard/stats` and `GET /api/embeddings/stats`
+- **Duplicates** — paginated list with status filter and similarity %
+- **Pair detail** — side-by-side customer comparison, differing fields highlighted, review history, Confirm/Reject/Skip actions
+- **Detection** — dry-run counts/sample and guarded Persist button (shows 409 message when disabled)
 
-## Planned structure
+## Run locally
 
-```text
-frontend/
-├── package.json
-├── vite.config.ts
-├── tailwind.config.ts
-└── src/
-    ├── app/             # router, providers, layout
-    ├── pages/           # dashboard, records, review queue, pair detail
-    ├── features/        # customers, products, duplicate review
-    ├── components/      # shared UI and shadcn primitives
-    ├── lib/             # API client and helpers
-    └── types/           # API DTO types
+```bash
+cd frontend
+npm install
+cp .env.example .env   # optional: set VITE_API_KEY if backend API_KEY is enabled
+npm run dev
 ```
 
-## Planned screens (not implemented)
+The Vite dev server proxies `/api` to `http://localhost:8080` (see `vite.config.ts`).
 
-- Duplicate review queue (`PENDING` pairs)
-- Pair detail with the two records side by side
-- Confirm/reject actions
-- Search and record import
+## Build
 
-The UI will call the versioned backend API and will not access PostgreSQL
-directly. `VITE_API_BASE_URL` is already documented in `.env.example`.
+```bash
+npm run build
+```
 
-## Current phase
+## Environment
 
-Not implemented. Initialisation of the Vite project is part of a later phase,
-after the backend contract is stable enough to consume.
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_KEY` | Sent as `X-API-Key` for mutating requests (reviews, detect, embeddings). Leave empty when backend has no API key / local profile. |
+
+## Notes
+
+- This is a demo MVP (no frontend tests, no auth UI beyond the API key header).
+- The backend PERSIST guard is disabled by default; the UI surfaces the 409 explanation.
