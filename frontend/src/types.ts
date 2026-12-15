@@ -13,13 +13,18 @@ export interface PageResponse<T> {
 
 export interface DashboardStats {
   totalCustomers: number;
+  seedDuplicates: number;
+  originalCustomers: number;
   totalProducts: number;
+  activeProducts: number;
+  totalEmbeddings: number;
+  activeEmbeddings: number;
+  totalDuplicatePairs: number;
   pendingDuplicatePairs: number;
   confirmedDuplicatePairs: number;
   rejectedDuplicatePairs: number;
   skippedDuplicatePairs: number;
-  confirmedReviews: number;
-  rejectedReviews: number;
+  totalReviews: number;
   averageSimilarity: number | null;
 }
 
@@ -27,12 +32,11 @@ export interface EmbeddingStats {
   model: string;
   dimensions: number;
   totalCustomers: number;
-  totalProducts: number;
-  activeCustomerEmbeddings: number;
-  activeProductEmbeddings: number;
-  missingCustomerEmbeddings: number;
-  missingProductEmbeddings: number;
+  customersWithActiveEmbedding: number;
+  customersWithoutActiveEmbedding: number;
   totalEmbeddings: number;
+  activeEmbeddings: number;
+  inactiveEmbeddings: number;
 }
 
 export interface CustomerSummary {

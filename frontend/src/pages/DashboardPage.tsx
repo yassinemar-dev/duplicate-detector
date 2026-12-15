@@ -45,8 +45,8 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Average similarity" value={stats.averageSimilarity != null ? `${(stats.averageSimilarity * 100).toFixed(1)}%` : "—"} />
-        <StatCard label="Confirmed reviews" value={stats.confirmedReviews} />
-        <StatCard label="Rejected reviews" value={stats.rejectedReviews} />
+        <StatCard label="Total reviews" value={stats.totalReviews} />
+        <StatCard label="Seed duplicates" value={stats.seedDuplicates} />
         <StatCard label="Products" value={stats.totalProducts} />
       </div>
 
@@ -54,8 +54,8 @@ export default function DashboardPage() {
         <h2 className="text-lg font-semibold mb-3">Embeddings</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard label="Model" value={emb.model} hint={`${emb.dimensions} dimensions`} />
-          <StatCard label="Active customer embeddings" value={emb.activeCustomerEmbeddings} hint={`of ${emb.totalCustomers} customers`} />
-          <StatCard label="Missing embeddings" value={emb.missingCustomerEmbeddings} />
+          <StatCard label="Active customer embeddings" value={emb.customersWithActiveEmbedding} hint={`of ${emb.totalCustomers} customers`} />
+          <StatCard label="Missing embeddings" value={emb.customersWithoutActiveEmbedding} />
           <StatCard label="Total embeddings" value={emb.totalEmbeddings} />
         </div>
       </div>
