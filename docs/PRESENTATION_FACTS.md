@@ -32,9 +32,14 @@ Duplicate customer records (typos, name variants, email/phone/address changes) p
 | Recall @ 0.76 (synthetic) | 0.6333 | same |
 | F1 @ 0.76 (synthetic) | 0.7755 | same |
 | Dry-run @ 0.70 (earlier, not used) | qualifying 195, TP 136, FP 59, FN 14 | `docs/duplicate-persistence-report.md` |
-| DB-independent tests | 209 pass, 0 fail, 0 skip | `mvnw test` (DB-independent selection) |
-| Commits | 25 | `git log --oneline` |
-| API endpoints (controller mappings) | 15 | code scan |
+| DB-independent tests | 210 pass, 0 fail, 0 skip | `docs/evidence/test-unit.log` |
+| Test inventory | 54 classes, 230 test methods (227 `@Test` + 3 `@ParameterizedTest`) | `docs/evidence/test-inventory.md` |
+| API e2e smoke | 55 checks pass, 0 fail, 15/15 endpoint mappings | `docs/evidence/e2e-smoke.log` |
+| Commits | 32 | `git rev-list --count HEAD` (after this fact sheet commit) |
+| API endpoints (controller mappings) | 15 | code scan / e2e log |
+| Candidate retrieval, one customer (avg of 20) | 0.0347 s | `docs/evidence/metrics.md` |
+| Full DRY_RUN, 950 customers (5 pages) | 16.363 s | `docs/evidence/metrics.md` |
+| Full PERSIST, 950 customers (5 pages) | 17.932 s | `docs/evidence/metrics.md` |
 
 ## Architecture (implemented)
 
@@ -75,3 +80,10 @@ Duplicate customer records (typos, name variants, email/phone/address changes) p
 - Real-world precision/recall on non-synthetic data (no external labels).
 - Production performance/SLO under real load.
 - bge-m3 migration impact (model not used in this build).
+- Embedding generation time per customer (Ollama was not running during QA).
+
+## QA evidence (2026-12-15)
+
+Full testing report: `docs/TESTING.md`. Logs: `docs/evidence/`. Screenshots:
+`docs/screenshots/` (15-GitHub Actions captured manually).
+

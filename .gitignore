@@ -57,3 +57,6 @@ tmp/
 
 # --- Generated analysis evidence (large) -----------------------------------
 docs/duplicate-decision-analysis-evidence/duplicate-decision-candidates.json
+
+# --- QA tooling -------------------------------------------------------------
+tools/screenshots/node_modules/
