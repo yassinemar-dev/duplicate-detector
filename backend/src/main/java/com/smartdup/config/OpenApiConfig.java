@@ -20,13 +20,16 @@ public class OpenApiConfig {
                         .description("""
                                 Backend for the Smart Duplicate Detection System.
 
-                                It exposes the existing synthetic customer dataset, the (currently empty)
+                                It exposes the synthetic customer dataset, the (currently empty)
                                 product catalogue, duplicate candidate pairs, aggregate dashboard
                                 counters, customer embedding generation backed by Ollama
-                                (nomic-embed-text, 768 dimensions), and pgvector-backed candidate
-                                retrieval with read-only hybrid duplicate scoring. Persisting
-                                duplicate pairs, automatic matching and review actions are not
-                                implemented yet.
+                                (nomic-embed-text, 768 dimensions), pgvector-backed candidate
+                                retrieval with read-only hybrid duplicate scoring, a human review
+                                workflow with append-only history, and a controlled detection
+                                endpoint (dry-run, or guarded persistence of PENDING pairs).
+
+                                Validation is synthetic-only and duplicate persistence is not
+                                production-authorized.
                                 """)
                         .contact(new Contact().name("Smart Duplicate Detection Project"))
                         .license(new License().name("Academic project")))
