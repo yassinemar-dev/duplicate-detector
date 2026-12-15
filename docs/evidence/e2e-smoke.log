@@ -1,0 +1,69 @@
+E2E smoke: API=http://127.0.0.1:8091 DB_URL=jdbc:postgresql://127.0.0.1:5433/dupdb
+Endpoint mappings in code: 15
+Backend log: /var/folders/ls/3xmhsbvn3tj64s7kdzpjx7500000gn/T/e2e-backend.XXXXXX.log.fQ8npHLUCp
+Jar: backend/target/smartdup-backend-0.1.0-SNAPSHOT.jar
+
+===== Session 1: persist disabled (default), no API key, local profile =====
+PASS  GET /api/health                                                [HTTP 200]
+PASS  health UP                                                      [HTTP 200]
+PASS  GET /api/dashboard/stats                                       [HTTP 200]
+PASS  dashboard has counters                                         [HTTP 200]
+PASS  GET /api/customers                                             [HTTP 200]
+PASS  customers page                                                 [HTTP 200]
+PASS  GET /api/customers/1                                           [HTTP 200]
+PASS  customer detail                                                [HTTP 200]
+PASS  GET /api/customers/999999 (404)                                [HTTP 404]
+PASS  GET /api/products                                              [HTTP 200]
+PASS  products page                                                  [HTTP 200]
+PASS  GET /api/products/1 (404, empty table)                         [HTTP 404]
+PASS  GET /api/embeddings/stats                                      [HTTP 200]
+PASS  embedding stats                                                [HTTP 200]
+PASS  GET /api/duplicates/candidates/1                               [HTTP 200]
+PASS  candidates 1 shape                                             [HTTP 200]
+PASS  GET /api/duplicates/candidates/801                             [HTTP 200]
+PASS  candidates 801 shape                                           [HTTP 200]
+PASS  GET /api/duplicates/candidates/802                             [HTTP 200]
+PASS  candidates 802 shape                                           [HTTP 200]
+PASS  GET /api/duplicates                                            [HTTP 200]
+PASS  POST detect DRY_RUN                                            [HTTP 200]
+PASS  dry-run writes nothing                                         [HTTP 200]
+PASS  POST detect PERSIST (guard disabled -> 409)                    [HTTP 409]
+PASS  409 cites synthetic-only                                       [HTTP 409]
+PASS  409 cites not production-authorized                            [HTTP 409]
+PASS  POST /api/embeddings/customers/1                               [HTTP 200]
+PASS  POST /api/embeddings/customers/generate-all                    [HTTP 200]
+
+===== Session 2: persist enabled, no API key =====
+PASS  POST detect PERSIST #1                                         [HTTP 200]
+PASS  persist #1 inserted>=0                                         [HTTP 200]
+PASS  POST detect PERSIST #2 (idempotent)                            [HTTP 200]
+PASS  persist #2 inserted==0                                         [HTTP 200]
+PASS  GET /api/duplicates?status=PENDING                             [HTTP 200]
+PASS  persisted pairs available for review                           [count=1]
+PASS  GET /api/duplicates/98                                         [HTTP 200]
+PASS  pair detail                                                    [HTTP 200]
+PASS  GET reviews (empty history)                                    [HTTP 200]
+PASS  POST review CONFIRMED                                          [HTTP 201]
+PASS  pair now CONFIRMED                                             [HTTP 201]
+PASS  POST review REJECTED                                           [HTTP 201]
+PASS  pair now REJECTED                                              [HTTP 201]
+PASS  POST review SKIPPED                                            [HTTP 201]
+PASS  pair now SKIPPED                                               [HTTP 201]
+PASS  POST re-review of CONFIRMED pair                               [HTTP 201]
+PASS  re-review updated status                                       [HTTP 201]
+PASS  GET review history                                             [HTTP 200]
+PASS  history keeps all rows (>=2) and newest first                  [HTTP 200]
+PASS  POST invalid decision -> 400                                   [HTTP 400]
+PASS  POST missing reviewer -> 400                                   [HTTP 400]
+PASS  POST review unknown pair -> 404                                [HTTP 404]
+
+===== Session 3: API_KEY set =====
+PASS  mutating without key -> 401                                    [HTTP 401]
+PASS  mutating wrong key -> 401                                      [HTTP 401]
+PASS  mutating with key -> 200                                       [HTTP 200]
+PASS  GET health stays open with API_KEY                             [HTTP 200]
+PASS  GET duplicates stays open with API_KEY                         [HTTP 200]
+
+===== SUMMARY =====
+PASS=55 FAIL=0
+RESULT: PASS

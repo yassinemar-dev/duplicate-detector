@@ -1,0 +1,13 @@
+
+> smartdup-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 39 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.45 kB │ gzip:  0.30 kB
+dist/assets/index-BcrZTFK6.css   10.96 kB │ gzip:  2.71 kB
+dist/assets/index-B3lxSVyT.js   184.28 kB │ gzip: 58.42 kB
+✓ built in 621ms
